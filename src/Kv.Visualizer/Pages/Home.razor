@@ -1,0 +1,275 @@
+@implements IDisposable
+@using System.Diagnostics
+@using InMemoryKvStateMachineAlias = Kv.Raft.StateMachine.InMemoryKvStateMachine
+
+<PageTitle>Keel Visualizer</PageTitle>
+
+<header class="top">
+    <div>
+        <h1>Keel <span class="muted">· Raft in your browser</span></h1>
+        <p class="lede">
+            Five Raft nodes running the project's real consensus code on a simulated network and clock.
+            <b>Click a node</b> to crash or restart it, <b>click a link</b> to cut it, and watch elections,
+            replication and snapshots happen.
+        </p>
+    </div>
+    <div class="clock">
+        <div class="t">t = @FormatTime(_sim.Now)</div>
+        <div class="muted small">@_sim.Delivered.ToString("N0") delivered · @_sim.Dropped.ToString("N0") dropped</div>
+    </div>
+</header>
+
+<main class="layout">
+    <section class="stage">
+        <svg viewBox="0 0 560 560" class="cluster" role="img" aria-label="Cluster diagram">
+            @foreach (var (a, b) in Pairs)
+            {
+                var pa = Pos(a);
+                var pb = Pos(b);
+                bool cut = _sim.Cluster.IsCut(a, b);
+                <g class="link @(cut ? "cut" : "")" @onclick="() => _sim.ToggleLink(a, b)">
+                    <line x1="@pa.X" y1="@pa.Y" x2="@pb.X" y2="@pb.Y" class="wire" />
+                    <line x1="@pa.X" y1="@pa.Y" x2="@pb.X" y2="@pb.Y" class="hit" />
+                    @if (cut)
+                    {
+                        <g><text x="@((pa.X + pb.X) / 2)" y="@((pa.Y + pb.Y) / 2 + 5)" class="scissors">✂</text></g>
+                    }
+                    <title>link n@(a) ↔ n@(b): click to @(cut ? "restore" : "cut")</title>
+                </g>
+            }
+
+            @foreach (var m in _sim.InFlight)
+            {
+                var p = MessagePos(m);
+                <circle cx="@p.X" cy="@p.Y" r="@(m.Css == "append" || m.Css == "snapshot" ? 6.5 : 4.5)" class="msg @m.Css"><title>@m.Kind n@(m.From)→n@(m.To)</title></circle>
+            }
+
+            @foreach (var node in _sim.Cluster.Nodes)
+            {
+                var p = Pos(node.Id);
+                var raft = node.Raft;
+                string role = !node.Up ? "down" : raft!.Role.ToString().ToLowerInvariant();
+                <g class="node @role" @onclick="() => _sim.ToggleNode(node.Id)">
+                    <circle cx="@p.X" cy="@p.Y" r="44" />
+                    <text x="@p.X" y="@(p.Y - 12)" class="name">@NodeLabel(node.Id, role)</text>
+                    <text x="@p.X" y="@(p.Y + 6)" class="role">@(node.Up ? RoleLabel(raft!.Role) : "crashed")</text>
+                    <text x="@p.X" y="@(p.Y + 22)" class="term">@(node.Up ? $"term {raft!.Term}" : "click to restart")</text>
+                    <title>n@(node.Id): click to @(node.Up ? "crash" : "restart")</title>
+                </g>
+            }
+        </svg>
+        <div class="legend">
+            <span><i class="dot heartbeat"></i>heartbeat</span>
+            <span><i class="dot append"></i>entries</span>
+            <span><i class="dot append-reply"></i>ack</span>
+            <span><i class="dot vote"></i>vote request</span>
+            <span><i class="dot vote-reply"></i>vote reply</span>
+            <span><i class="dot snapshot"></i>snapshot chunk</span>
+        </div>
+    </section>
+
+    <section class="side">
+        <div class="card">
+            <h2>Time</h2>
+            <div class="row">
+                <button @onclick="() => _playing = !_playing">@(_playing ? "⏸ Pause" : "▶ Play")</button>
+                <button @onclick="() => _sim.Advance(100)" disabled="@_playing">Step 100 ms</button>
+                <label>Speed
+                    <select @bind="_speed">
+                        <option value="0.25">0.25×</option>
+                        <option value="0.5">0.5×</option>
+                        <option value="1">1×</option>
+                        <option value="2">2×</option>
+                        <option value="4">4×</option>
+                    </select>
+                </label>
+            </div>
+            <div class="row">
+                <label>Seed <input type="number" @bind="_seedInput" class="narrow" /></label>
+                <button @onclick="ResetSim">Reset</button>
+                <span class="muted small">same seed + same clicks = same run</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Faults</h2>
+            <div class="row">
+                <button @onclick="_sim.IsolateLeader">Isolate leader</button>
+                <button @onclick="_sim.SplitBrain">Partition {1,2} | {3,4,5}</button>
+                <button @onclick="_sim.Heal">Heal network</button>
+            </div>
+            <div class="row">
+                <label>Message loss
+                    <input type="range" min="0" max="0.5" step="0.05" value="@_sim.Cluster.DropRate"
+                           @oninput="e => _sim.SetDropRate(double.Parse((string)e.Value!, System.Globalization.CultureInfo.InvariantCulture))" />
+                    @(_sim.Cluster.DropRate.ToString("P0"))
+                </label>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Clients</h2>
+            <div class="row">
+                <input @bind="_key" class="narrow" placeholder="key" />
+                <input @bind="_value" class="narrow" placeholder="value" />
+                <button @onclick="() => _sim.Put(_key, _value)">Put</button>
+                <button @onclick="() => _sim.Get(_key)">Get</button>
+            </div>
+            <div class="row">
+                <label><input type="checkbox" checked="@_sim.ClientLoad" @onchange="e => _sim.SetClientLoad((bool)e.Value!)" /> background clients</label>
+                <button @onclick="_sim.Check">Check linearizability (@_sim.History.Count ops)</button>
+            </div>
+            @if (_sim.CheckResult is not null)
+            {
+                <pre class="check @(_sim.CheckPassed == true ? "ok" : "bad")">@_sim.CheckResult</pre>
+            }
+        </div>
+
+        <div class="card">
+            <h2>Nodes</h2>
+            <table class="nodes">
+                <thead><tr><th></th><th>role</th><th>term</th><th>commit</th><th>log (last entries, colour = term)</th></tr></thead>
+                <tbody>
+                    @foreach (var node in _sim.Cluster.Nodes)
+                    {
+                        var raft = node.Raft;
+                        <tr class="@(node.Up ? "" : "dim")">
+                            <td><b>n@(node.Id)</b></td>
+                            <td>@(node.Up ? RoleLabel(raft!.Role) : "crashed")</td>
+                            <td>@(raft?.Term)</td>
+                            <td>@(raft?.CommitIndex)</td>
+                            <td class="log">
+                                @if (raft is not null)
+                                {
+                                    if (raft.SnapshotIndex > 0) { <span class="snap" title="entries up to @raft.SnapshotIndex compacted into a snapshot">⧉@raft.SnapshotIndex</span> }
+                                    for (long i = Math.Max(raft.SnapshotIndex + 1, raft.LastIndex - 9); i <= raft.LastIndex; i++)
+                                    {
+                                        var entry = raft.TryGetEntry(i);
+                                        if (entry is null) continue;
+                                        <span class="entry @(i <= raft.CommitIndex ? "" : "uncommitted")" style="background:@TermColor(entry.Term)" title="@EntryTitle(i, entry.Term, raft.CommitIndex)">@(i % 100)</span>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="muted small">Faded entries are not committed yet: they can still be overwritten by a new leader.</p>
+        </div>
+
+        <div class="card">
+            <h2>Leader's data</h2>
+            @{ var data = LeaderData(); }
+            @if (data is not null)
+            {
+                if (data.Count == 0) { <p class="muted small">empty: put something, or turn on background clients</p> }
+                else
+                {
+                    <table class="kv">
+                        @foreach (var (k, v) in data) { <tr><td>@k</td><td>@v</td></tr> }
+                    </table>
+                }
+            }
+            else
+            {
+                <p class="muted small">no leader</p>
+            }
+        </div>
+
+        <div class="card log-card">
+            <h2>Events</h2>
+            <ul class="events">
+                @foreach (var line in _sim.Log.Take(80))
+                {
+                    <li class="@line.Css"><span class="ts">@FormatTime(line.Time)</span> @line.Text</li>
+                }
+            </ul>
+        </div>
+    </section>
+</main>
+
+<footer class="muted small">
+    Same <code>RaftNode</code> / <code>RaftServer</code> code as the gRPC cluster and the deterministic chaos tests, compiled to WebAssembly.
+    Network hops and timeouts are slowed down here so you can follow along.
+</footer>
+
+@code {
+    private const double Radius = 200, Center = 280;
+    private static readonly (int, int)[] Pairs = [.. from a in Enumerable.Range(1, 5) from b in Enumerable.Range(1, 5) where a < b select (a, b)];
+
+    private VisualSimulation _sim = new(1);
+    private bool _playing = true;
+    private double _speed = 0.5;
+    private int _seedInput = 1;
+    private string _key = "color";
+    private string _value = "blue";
+    private bool _disposed;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) _ = RunAnimation();
+    }
+
+    private async Task RunAnimation()
+    {
+        var clock = Stopwatch.StartNew();
+        double carry = 0;
+        while (!_disposed)
+        {
+            await Task.Delay(33);
+            double realMs = clock.Elapsed.TotalMilliseconds;
+            clock.Restart();
+            if (_playing)
+            {
+                carry += Math.Min(realMs, 100) * _speed; // cap: a backgrounded tab shouldn't fast-forward
+                long step = (long)carry;
+                carry -= step;
+                if (step > 0) _sim.Advance(step);
+            }
+            StateHasChanged();
+        }
+    }
+
+    private void ResetSim()
+    {
+        _sim.Reset(_seedInput);
+        _playing = true;
+    }
+
+    private static (double X, double Y) Pos(int id)
+    {
+        double angle = -Math.PI / 2 + (id - 1) * 2 * Math.PI / 5;
+        return (Math.Round(Center + Radius * Math.Cos(angle), 1), Math.Round(Center + Radius * Math.Sin(angle), 1));
+    }
+
+    private (double X, double Y) MessagePos(InFlight m)
+    {
+        var a = Pos(m.From);
+        var b = Pos(m.To);
+        double t = m.DeliverAt == m.SentAt ? 1 : Math.Clamp((double)(_sim.Now - m.SentAt) / (m.DeliverAt - m.SentAt), 0, 1);
+        // Shift each direction to its own side of the wire so requests and replies don't overlap.
+        double dx = b.X - a.X, dy = b.Y - a.Y, len = Math.Sqrt(dx * dx + dy * dy);
+        double ox = -dy / len * 7, oy = dx / len * 7;
+        return (Math.Round(a.X + dx * t + ox, 1), Math.Round(a.Y + dy * t + oy, 1));
+    }
+
+    private SortedDictionary<string, string>? LeaderData() =>
+        _sim.Cluster.Leader?.StateMachine is InMemoryKvStateMachineAlias sm ? SimCluster.Dump(sm) : null;
+
+    private static string RoleLabel(Role role) => role switch
+    {
+        Role.PreCandidate => "pre-candidate",
+        _ => role.ToString().ToLowerInvariant(),
+    };
+
+    private static string EntryTitle(long index, long term, long commit) =>
+        $"index {index}, term {term}, {(index <= commit ? "committed" : "not committed yet")}";
+
+    private static string NodeLabel(int id, string role) => role == "leader" ? $"n{id} ★" : $"n{id}";
+
+    private static string TermColor(long term) => $"hsl({term * 67 % 360}, 65%, 55%)";
+
+    private static string FormatTime(long ms) => $"{ms / 1000}.{ms % 1000 / 100}s";
+
+    public void Dispose() => _disposed = true;
+}

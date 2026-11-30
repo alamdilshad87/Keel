@@ -1,0 +1,118 @@
+# A 5-node Keel cluster.
+#
+#   docker compose up --build -d
+#   curl -X PUT --data hello http://localhost:8001/kv/greeting -L   # any node; followers answer 307 → leader
+#   curl http://localhost:8003/kv/greeting -L
+#   curl http://localhost:8002/status
+#   docker compose stop node1                                        # kill a node (the leader, even) and keep going
+#   dotnet run --project src/Kv.Cli -- --endpoints http://localhost:7001,http://localhost:7002,http://localhost:7003,http://localhost:7004,http://localhost:7005 status
+#
+# Peers talk to each other by container name (http://nodeN:700N). Clients on the host use the
+# published ports: HTTP on 800N (that's also what 307 redirects point to), gRPC on 700N (PublicGrpc).
+name: keel  # containers: keel-node1-1 …
+
+x-cluster: &cluster
+  Node__Cluster__0__Id: "1"
+  Node__Cluster__0__Grpc: http://node1:7001
+  Node__Cluster__0__PublicGrpc: http://localhost:7001
+  Node__Cluster__0__Http: http://localhost:8001
+  Node__Cluster__1__Id: "2"
+  Node__Cluster__1__Grpc: http://node2:7002
+  Node__Cluster__1__PublicGrpc: http://localhost:7002
+  Node__Cluster__1__Http: http://localhost:8002
+  Node__Cluster__2__Id: "3"
+  Node__Cluster__2__Grpc: http://node3:7003
+  Node__Cluster__2__PublicGrpc: http://localhost:7003
+  Node__Cluster__2__Http: http://localhost:8003
+  Node__Cluster__3__Id: "4"
+  Node__Cluster__3__Grpc: http://node4:7004
+  Node__Cluster__3__PublicGrpc: http://localhost:7004
+  Node__Cluster__3__Http: http://localhost:8004
+  Node__Cluster__4__Id: "5"
+  Node__Cluster__4__Grpc: http://node5:7005
+  Node__Cluster__4__PublicGrpc: http://localhost:7005
+  Node__Cluster__4__Http: http://localhost:8005
+  Node__TickMs: "50"
+  Node__ElectionTicks: "10"
+  Node__HeartbeatTicks: "2"
+  Node__SnapshotThreshold: "10000"
+  Logging__LogLevel__Default: Information
+
+x-node: &node
+  image: keel-node:latest
+  restart: unless-stopped
+
+services:
+  node1:
+    <<: *node
+    build:
+      context: .
+      dockerfile: Dockerfile
+    hostname: node1
+    environment:
+      <<: *cluster
+      Node__Id: "1"
+    ports:
+      - "7001:7001"  # gRPC (peers + clients)
+      - "8001:8001"  # HTTP API
+    volumes:
+      - node1-data:/data
+
+  node2:
+    <<: *node
+    depends_on: [node1]  # only so the image is built once
+    hostname: node2
+    environment:
+      <<: *cluster
+      Node__Id: "2"
+    ports:
+      - "7002:7002"  # gRPC (peers + clients)
+      - "8002:8002"  # HTTP API
+    volumes:
+      - node2-data:/data
+
+  node3:
+    <<: *node
+    depends_on: [node1]  # only so the image is built once
+    hostname: node3
+    environment:
+      <<: *cluster
+      Node__Id: "3"
+    ports:
+      - "7003:7003"  # gRPC (peers + clients)
+      - "8003:8003"  # HTTP API
+    volumes:
+      - node3-data:/data
+
+  node4:
+    <<: *node
+    depends_on: [node1]  # only so the image is built once
+    hostname: node4
+    environment:
+      <<: *cluster
+      Node__Id: "4"
+    ports:
+      - "7004:7004"  # gRPC (peers + clients)
+      - "8004:8004"  # HTTP API
+    volumes:
+      - node4-data:/data
+
+  node5:
+    <<: *node
+    depends_on: [node1]  # only so the image is built once
+    hostname: node5
+    environment:
+      <<: *cluster
+      Node__Id: "5"
+    ports:
+      - "7005:7005"  # gRPC (peers + clients)
+      - "8005:8005"  # HTTP API
+    volumes:
+      - node5-data:/data
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
+  node4-data:
+  node5-data:

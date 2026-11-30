@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Deterministic cluster simulator + linearizability checker. Pure (no I/O, no wall clock), so it also runs in the browser. -->
+  <PropertyGroup>
+    <RootNamespace>Kv.Simulator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kv.Raft\Kv.Raft.csproj" />
+  </ItemGroup>
+
+</Project>

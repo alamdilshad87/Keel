@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- Runs the deterministic simulator (the same code the chaos tests use) in the browser. -->
+  <PropertyGroup>
+    <RootNamespace>Kv.Visualizer</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Smaller download for GitHub Pages. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kv.Simulator\Kv.Simulator.csproj" />
+  </ItemGroup>
+
+</Project>

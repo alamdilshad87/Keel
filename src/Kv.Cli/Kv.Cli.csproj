@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Kv.Cli</RootNamespace>
+    <AssemblyName>keel</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kv.Client\Kv.Client.csproj" />
+  </ItemGroup>
+
+</Project>

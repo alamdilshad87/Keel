@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+// Client API. Any node accepts requests; a node that is not the leader answers with NotLeader and
+// the leader's addresses so the client can retry there.
+package keel.kv;
+
+option csharp_namespace = "Kv.Client.Protos";
+
+service KvService {
+  rpc Put (PutRequest) returns (WriteReply);
+  rpc Delete (DeleteRequest) returns (WriteReply);
+  rpc Get (GetRequest) returns (GetReply);
+  rpc Status (StatusRequest) returns (StatusReply);
+}
+
+// client_id/seq make retries idempotent; acked_seq lets the server forget older sequence numbers.
+message PutRequest {
+  bytes key = 1;
+  bytes value = 2;
+  int64 client_id = 3;
+  int64 seq = 4;
+  int64 acked_seq = 5;
+}
+
+message DeleteRequest {
+  bytes key = 1;
+  int64 client_id = 2;
+  int64 seq = 3;
+  int64 acked_seq = 4;
+}
+
+message GetRequest {
+  bytes key = 1;
+  // false (default): linearizable read via ReadIndex on the leader.
+  // true: served from this node's local state, possibly stale.
+  bool stale = 2;
+}
+
+message NotLeader {
+  int32 leader_id = 1;   // 0 when unknown (election in progress)
+  string leader_grpc = 2;
+  string leader_http = 3;
+}
+
+message WriteReply {
+  oneof result {
+    int64 index = 1;          // log index the write was committed at
+    NotLeader not_leader = 2;
+  }
+}
+
+message GetReply {
+  oneof result {
+    Value value = 1;
+    NotLeader not_leader = 2;
+  }
+}
+
+message Value {
+  bool found = 1;
+  bytes data = 2;
+}
+
+message StatusRequest {}
+
+message StatusReply {
+  int32 id = 1;
+  string role = 2;
+  int64 term = 3;
+  int32 leader_id = 4;
+  int64 commit_index = 5;
+  int64 applied_index = 6;
+  int64 last_index = 7;
+  int64 snapshot_index = 8;
+  repeated PeerProgress peers = 9;
+  int64 snapshots_taken = 10;
+  int64 snapshots_installed = 11;
+}
+
+message PeerProgress {
+  int32 id = 1;
+  int64 match = 2;
+  int64 next = 3;
+  string state = 4;
+}

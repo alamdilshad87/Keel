@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/BenchmarkDotNet.Artifacts/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+data/
+tests/
+bench/
+src/Kv.Visualizer/
+src/Kv.Simulator/
+src/Kv.Cli/

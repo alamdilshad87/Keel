@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Kv.Node</RootNamespace>
+    <AssemblyName>Kv.Node</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos\raft.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kv.Client\Kv.Client.csproj" />
+    <ProjectReference Include="..\Kv.Raft\Kv.Raft.csproj" />
+    <ProjectReference Include="..\Kv.Storage\Kv.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kv.Node.Tests" />
+  </ItemGroup>
+
+</Project>

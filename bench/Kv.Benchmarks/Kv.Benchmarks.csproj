@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Micro-benchmarks. Run: see Program.cs -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kv.Storage\Kv.Storage.csproj" />
+    <ProjectReference Include="..\..\src\Kv.Raft\Kv.Raft.csproj" />
+    <ProjectReference Include="..\..\src\Kv.Simulator\Kv.Simulator.csproj" />
+  </ItemGroup>
+
+</Project>

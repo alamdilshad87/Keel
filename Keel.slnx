@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/Kv.Benchmarks/Kv.Benchmarks.csproj" />
+    <Project Path="bench/Kv.LoadTest/Kv.LoadTest.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Kv.Cli/Kv.Cli.csproj" />
+    <Project Path="src/Kv.Client/Kv.Client.csproj" />
+    <Project Path="src/Kv.Node/Kv.Node.csproj" />
+    <Project Path="src/Kv.Raft/Kv.Raft.csproj" />
+    <Project Path="src/Kv.Simulator/Kv.Simulator.csproj" />
+    <Project Path="src/Kv.Storage/Kv.Storage.csproj" />
+    <Project Path="src/Kv.Visualizer/Kv.Visualizer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Kv.Storage.Tests/Kv.Storage.Tests.csproj" />
+    <Project Path="tests/Kv.Node.Tests/Kv.Node.Tests.csproj" />
+    <Project Path="tests/Kv.Raft.Tests/Kv.Raft.Tests.csproj" />
+    <Project Path="tests/Kv.Simulation/Kv.Simulation.csproj" />
+    <Project Path="tests/Kv.Storage.CrashWriter/Kv.Storage.CrashWriter.csproj" />
+  </Folder>
+</Solution>

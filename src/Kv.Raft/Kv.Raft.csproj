@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure Raft: no I/O, no clocks, no threads. Time and messages are injected; outputs come back as a Ready batch. -->
+  <PropertyGroup>
+    <RootNamespace>Kv.Raft</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kv.Raft.Tests" />
+  </ItemGroup>
+
+</Project>

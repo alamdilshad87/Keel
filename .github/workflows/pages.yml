@@ -1,0 +1,67 @@
+name: Deploy visualizer to GitHub Pages
+
+# One-time setup in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/Kv.Raft/**"
+      - "src/Kv.Simulator/**"
+      - "src/Kv.Visualizer/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish Blazor WebAssembly app
+        run: dotnet publish src/Kv.Visualizer -c Release -o publish
+
+      # Pages serves the site under /<repository>/, so the app's base href must match. Pages does
+      # its own gzip and ignores precompressed files, so those are dropped (they'd carry the old href).
+      # 404.html = index.html lets deep links fall back to the app; .nojekyll keeps _framework/.
+      - name: Prepare for GitHub Pages
+        working-directory: publish/wwwroot
+        run: |
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' index.html
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' index.html
+          find . -type f \( -name '*.br' -o -name '*.gz' \) -delete
+          cp index.html 404.html
+          touch .nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

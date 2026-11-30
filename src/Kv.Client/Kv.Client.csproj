@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Client library: kv.proto stubs plus a client that finds the leader and retries safely. -->
+  <PropertyGroup>
+    <RootNamespace>Kv.Client</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- "Both": the node implements the server base class from the same generated code. -->
+    <Protobuf Include="Protos\kv.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+</Project>
