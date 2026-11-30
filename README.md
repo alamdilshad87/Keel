@@ -1,13 +1,32 @@
 # Keel
 
+[![CI](https://github.com/alamdilshad87/Keel/actions/workflows/ci.yml/badge.svg)](https://github.com/alamdilshad87/Keel/actions/workflows/ci.yml)
+[![Pages](https://github.com/alamdilshad87/Keel/actions/workflows/pages.yml/badge.svg)](https://alamdilshad87.github.io/Keel/)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![Tests](https://img.shields.io/badge/tests-287%20passing-brightgreen)
+
 *Raft keeps the cluster upright and on course.*
 
 A distributed, strongly consistent key-value store written from scratch in C# / .NET 10:
 its own **LSM storage engine**, its own **Raft** implementation, a **gRPC** cluster with a CLI,
 and a test suite built around **deterministic simulation** and a **linearizability checker**.
 
-**▶ Live demo:** https://alamdilshad87.github.io/Keel/: a 5-node cluster simulated in your
-browser (Blazor WebAssembly). Kill nodes, cut links and watch elections, replication and snapshots.
+### ▶ [Live demo](https://alamdilshad87.github.io/Keel/)
+
+A 5-node cluster running the real Raft code in your browser (Blazor WebAssembly).
+Kill nodes, cut links and watch elections, replication and snapshots happen.
+
+[![Keel visualizer: five Raft nodes, n1 is leader, messages in flight](docs/visualizer.png)](https://alamdilshad87.github.io/Keel/)
+
+### At a glance
+
+| | |
+|---|---|
+| **Code** | ~5,900 lines of C# for the system plus ~2,500 of tests; no consensus or storage libraries |
+| **Tests** | 287: unit, crash-recovery (real process kills), multi-process cluster, deterministic simulation |
+| **Simulation** | 3,000+ seeded runs of a 5-node cluster under crashes, partitions, loss, duplication and reordering, every history checked for linearizability |
+| **Throughput** | ~5,300 ops/s, p99 ~17 ms (3 nodes, fsync on every commit, laptop) |
+| **Real bug found** | follower commit index moving backwards on a reordered AppendEntries, caught by the simulator, fixed with a regression test |
 
 ```
 keel put city Lisbon    →  OK (committed at index 42 via http://localhost:7003)
