@@ -8,6 +8,7 @@ on:
       - "src/Kv.Raft/**"
       - "src/Kv.Simulator/**"
       - "src/Kv.Visualizer/**"
+      - "Directory.Packages.props"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
